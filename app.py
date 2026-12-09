@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 
 st.set_page_config(page_title="KPI Dashboard", layout="wide")
-st.title("Store KPI Dashboard")
+st.title("Store KPI Dashboard AI")
 
 @st.cache_data
 def load_data():
