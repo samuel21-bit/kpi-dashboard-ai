@@ -125,7 +125,7 @@ if question:
             contents=history,
         )
         answer = response.text
-     except Exception as error:
+    except Exception as error:
         answer = f"The AI service is not available right now. Please try again in a moment. (Details: {error})"
 
     with st.chat_message("assistant"):
