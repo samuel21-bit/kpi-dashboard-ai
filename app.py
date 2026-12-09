@@ -89,6 +89,25 @@ data_context = ""
 for label, data in periods.items():
     data_context += summarize(data, label)
 
+last_30_all = df[df["date"] > yesterday - pd.Timedelta(days=30)]
+
+daily_by_category = last_30_all.pivot_table(
+    index="date", columns="category", values="revenue",
+    aggfunc="sum", fill_value=0
+).round(2)
+daily_by_category["Total"] = daily_by_category.sum(axis=1)
+
+daily_by_region = last_30_all.pivot_table(
+    index="date", columns="region", values="revenue",
+    aggfunc="sum", fill_value=0
+).round(2)
+
+data_context += "### Daily revenue by category (last 30 days)\n"
+data_context += daily_by_category.to_string() + "\n\n"
+data_context += "### Daily revenue by region (last 30 days)\n"
+data_context += daily_by_region.to_string() + "\n\n"
+data_context += f"Note: yesterday is {yesterday:%d.%m.%Y}. There is no data for today yet.\n"
+
 system_prompt = (
     "You are a helpful assistant for an online store manager. "
     "Answer questions about revenue using ONLY the data below. "
