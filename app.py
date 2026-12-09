@@ -1,5 +1,6 @@
 import streamlit as st
 import pandas as pd
+from google import genai
 
 st.set_page_config(page_title="KPI Dashboard", layout="wide")
 st.title("Store KPI Dashboard AI")
@@ -51,3 +52,15 @@ category_revenue = last_30.groupby("category")["revenue"].sum()
 
 st.subheader("Revenue by category (last 30 days)")
 st.bar_chart(category_revenue)
+
+# --- AI Assistant (connection test) ---
+st.subheader("AI Assistant")
+client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+
+question = st.chat_input("Ask a question about the revenue data")
+if question:
+    response = client.models.generate_content(
+        model="gemini-3-flash-preview",
+        contents=question,
+    )
+    st.write(response.text)
