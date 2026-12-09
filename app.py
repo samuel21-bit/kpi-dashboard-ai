@@ -60,7 +60,7 @@ client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
 question = st.chat_input("Ask a question about the revenue data")
 if question:
     response = client.models.generate_content(
-        model="gemini-3-flash-preview",
+        model="        model="gemini-4-hydrogen",",
         contents=question,
     )
     st.write(response.text)
