@@ -125,8 +125,8 @@ if question:
             contents=history,
         )
         answer = response.text
-    except Exception:
-        answer = "The AI service is busy right now. Please try again in a moment."
+     except Exception as error:
+        answer = f"The AI service is not available right now. Please try again in a moment. (Details: {error})"
 
     with st.chat_message("assistant"):
         st.write(answer)
