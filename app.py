@@ -53,14 +53,75 @@ category_revenue = last_30.groupby("category")["revenue"].sum()
 st.subheader("Revenue by category (last 30 days)")
 st.bar_chart(category_revenue)
 
-# --- AI Assistant (connection test) ---
+# --- AI Assistant ---
 st.subheader("AI Assistant")
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
 
+# 1. Prepare revenue summaries for the AI
+def summarize(data, label):
+    total = data["revenue"].sum()
+    orders = data["order_id"].nunique()
+    by_category = data.groupby("category")["revenue"].sum().round(2)
+    by_region = data.groupby("region")["revenue"].sum().round(2)
+    return (
+        f"### {label}\n"
+        f"Total revenue: {total:.2f} EUR, orders: {orders}\n"
+        f"By category:\n{by_category.to_string()}\n"
+        f"By region:\n{by_region.to_string()}\n\n"
+    )
+
+this_monday = yesterday - pd.Timedelta(days=yesterday.weekday())
+prev_monday = this_monday - pd.Timedelta(days=7)
+prev_sunday = this_monday - pd.Timedelta(days=1)
+
+periods = {
+    f"Yesterday ({yesterday:%d.%m.%Y})":
+        df[df["date"] == yesterday],
+    "Last 7 days":
+        df[df["date"] > yesterday - pd.Timedelta(days=7)],
+    "Last 30 days":
+        df[df["date"] > yesterday - pd.Timedelta(days=30)],
+    f"Previous week ({prev_monday:%d.%m.}–{prev_sunday:%d.%m.%Y})":
+        df[(df["date"] >= prev_monday) & (df["date"] <= prev_sunday)],
+}
+
+data_context = ""
+for label, data in periods.items():
+    data_context += summarize(data, label)
+
+system_prompt = (
+    "You are a helpful assistant for an online store manager. "
+    "Answer questions about revenue using ONLY the data below. "
+    "If the data does not contain the answer, say so. "
+    "Answer briefly and use euros.\n\n" + data_context
+)
+
+# 2. Chat history
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+for msg in st.session_state.messages:
+    with st.chat_message(msg["role"]):
+        st.write(msg["content"])
+
+# 3. New question
 question = st.chat_input("Ask a question about the revenue data")
 if question:
+    st.session_state.messages.append({"role": "user", "content": question})
+    with st.chat_message("user"):
+        st.write(question)
+
+    history = []
+    for msg in st.session_state.messages:
+        role = "user" if msg["role"] == "user" else "model"
+        history.append({"role": role, "parts": [{"text": msg["content"]}]})
+
     response = client.models.generate_content(
         model="gemini-4-hydrogen",
-        contents=question,
+        contents=history,
+        config={"system_instruction": system_prompt},
     )
-    st.write(response.text)
+
+    with st.chat_message("assistant"):
+        st.write(response.text)
+    st.session_state.messages.append({"role": "assistant", "content": response.text})
