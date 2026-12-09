@@ -111,17 +111,23 @@ if question:
     with st.chat_message("user"):
         st.write(question)
 
-    history = []
+    history = [
+        {"role": "user", "parts": [{"text": system_prompt}]},
+        {"role": "model", "parts": [{"text": "Understood. I will answer only with this data."}]},
+    ]
     for msg in st.session_state.messages:
         role = "user" if msg["role"] == "user" else "model"
         history.append({"role": role, "parts": [{"text": msg["content"]}]})
 
-    response = client.models.generate_content(
-        model="gemini-4-hydrogen",
-        contents=history,
-        config={"system_instruction": system_prompt},
-    )
+    try:
+        response = client.models.generate_content(
+            model="gemini-4-hydrogen",
+            contents=history,
+        )
+        answer = response.text
+    except Exception:
+        answer = "The AI service is busy right now. Please try again in a moment."
 
     with st.chat_message("assistant"):
-        st.write(response.text)
-    st.session_state.messages.append({"role": "assistant", "content": response.text})
+        st.write(answer)
+    st.session_state.messages.append({"role": "assistant", "content": answer})
